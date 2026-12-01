@@ -24,7 +24,8 @@ def install_launcher() -> Path:
     )
     icons = data_home / "icons" / "hicolor" / "256x256" / "apps"
     icons.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(LOGO_PATH, icons / f"{APP_ID}.png")
+    icon = (icons / f"{APP_ID}.png").absolute()
+    shutil.copyfile(LOGO_PATH, icon)
 
     applications = data_home / "applications"
     applications.mkdir(parents=True, exist_ok=True)
@@ -41,7 +42,7 @@ def install_launcher() -> Path:
         "Comment=Control a WiZ room light\n"
         f"Exec={command}\n"
         f"Path={desktop_value(str(project))}\n"
-        f"Icon={APP_ID}\n"
+        f"Icon={desktop_value(str(icon))}\n"
         "StartupWMClass=Wizroomcontrol\n"
         "Terminal=false\n"
         "Categories=Utility;\n",

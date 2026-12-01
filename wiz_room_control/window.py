@@ -9,20 +9,23 @@ from tkinter.font import nametofont
 
 from .bulb import Bulb, LightError, LightState, Settings
 
-BACKGROUND = "#191715"
-PANEL = "#25211d"
-CONTROL = "#352e27"
-CONTROL_HOVER = "#473b30"
-TEXT = "#fbf3e9"
-MUTED = "#c2b4a4"
-ACCENT = "#ffca91"
-ACCENT_HOVER = "#ffdebb"
-ERROR = "#ffbaaa"
+BACKGROUND = "#f7f7fc"
+PANEL = "#211d37"
+PANEL_TEXT = "#fdfbff"
+PANEL_MUTED = "#c8c0dd"
+CONTROL = "#ffffff"
+BORDER = "#dedbea"
+CONTROL_HOVER = "#eeebfb"
+TEXT = "#242135"
+MUTED = "#605b74"
+ACCENT = "#5540a0"
+ACCENT_HOVER = "#674fba"
+ERROR = "#9c2737"
 PRESETS = (
     ("Warm white", {"temp": 2700}, "#ffc384"),
-    ("Daylight", {"temp": 5000}, "#e1eeff"),
-    ("Red", {"r": 255, "g": 0, "b": 0, "w": 0, "c": 0}, "#ff8a80"),
-    ("Blue", {"r": 0, "g": 100, "b": 255, "w": 0, "c": 0}, "#92b6ff"),
+    ("Daylight", {"temp": 5000}, "#c5dafe"),
+    ("Red", {"r": 255, "g": 0, "b": 0, "w": 0, "c": 0}, "#fa7b89"),
+    ("Blue", {"r": 0, "g": 100, "b": 255, "w": 0, "c": 0}, "#8aaaff"),
 )
 
 
@@ -37,6 +40,7 @@ class RoomWindow:
         self.brightness = tk.IntVar(value=10)
         self.section_controls = []
         self.preset_buttons = []
+        self.images = []
 
         root.title("WiZ Room Control")
         root.configure(background=BACKGROUND)
@@ -48,47 +52,140 @@ class RoomWindow:
         self.build()
         self.render()
         root.update_idletasks()
-        root.minsize(max(434, root.winfo_reqwidth()), max(540, root.winfo_reqheight()))
+        root.minsize(max(482, root.winfo_reqwidth()), root.winfo_reqheight())
         self.refresh()
 
     def configure_styles(self):
         style = ttk.Style(self.root)
         style.theme_use("clam")
+        self.create_surfaces(style)
         style.configure(
             "Room.TButton",
-            font=(self.font, 10, "bold"),
-            padding=(14, 9),
-            background=CONTROL,
+            font=(self.font, 9, "bold"),
+            padding=(12, 7),
+            width=0,
             foreground=TEXT,
-            bordercolor=CONTROL,
-            lightcolor=CONTROL,
-            darkcolor=CONTROL,
-            focuscolor=ACCENT,
-            relief="flat",
         )
-        style.map(
-            "Room.TButton",
-            background=[
-                ("disabled", PANEL),
-                ("pressed", CONTROL_HOVER),
-                ("active", CONTROL_HOVER),
-            ],
-            foreground=[("disabled", MUTED)],
-        )
+        style.map("Room.TButton", foreground=[("disabled", MUTED)])
         style.configure(
             "Power.Room.TButton",
-            background=ACCENT,
-            foreground=BACKGROUND,
-            bordercolor=ACCENT,
-            lightcolor=ACCENT,
-            darkcolor=ACCENT,
-            focuscolor=BACKGROUND,
+            font=(self.font, 10, "bold"),
+            padding=(15, 9),
+            foreground="#30234f",
+        )
+        style.map("Power.Room.TButton", foreground=[("disabled", PANEL_MUTED)])
+        style.configure(
+            "Preset.Room.TButton", padding=(7, 8), font=(self.font, 8, "bold")
         )
         style.map(
-            "Power.Room.TButton",
-            background=[("disabled", CONTROL), ("active", ACCENT_HOVER)],
+            "Preset.Room.TButton",
+            foreground=[("disabled", MUTED), ("selected", ACCENT)],
         )
-        style.configure("Selected.Room.TButton", foreground=ACCENT, bordercolor=ACCENT)
+        style.configure("Room.Horizontal.TScale", background=BACKGROUND)
+
+    def create_surfaces(self, style):
+        def button_surface(name, backdrop, fill, border, variants):
+            states = [
+                (state, self.rounded_surface(25, 25, 10, color, backdrop, stroke))
+                for state, color, stroke in variants
+            ]
+            style.element_create(
+                name,
+                "image",
+                self.rounded_surface(25, 25, 10, fill, backdrop, border),
+                *states,
+                border=11,
+                sticky="nsew",
+            )
+            return [
+                (
+                    name,
+                    {
+                        "sticky": "nsew",
+                        "children": [
+                            (
+                                "Button.padding",
+                                {
+                                    "sticky": "nsew",
+                                    "children": [
+                                        ("Button.label", {"sticky": "nsew"}),
+                                    ],
+                                },
+                            ),
+                        ],
+                    },
+                )
+            ]
+
+        style.layout(
+            "Room.TButton",
+            button_surface(
+                "Room.button",
+                BACKGROUND,
+                CONTROL,
+                BORDER,
+                [
+                    ("disabled", BACKGROUND, BORDER),
+                    ("focus", "#f2eefe", ACCENT),
+                    ("pressed", "#e2dbfa", ACCENT),
+                    ("selected", "#eeebfb", ACCENT),
+                    ("active", CONTROL_HOVER, "#c5badc"),
+                ],
+            ),
+        )
+        style.layout(
+            "Power.Room.TButton",
+            button_surface(
+                "Room.power",
+                PANEL,
+                "#eeebff",
+                None,
+                [
+                    ("disabled", "#38314d", None),
+                    ("focus", "#eeebff", "#9d81f0"),
+                    ("pressed", "#cbb9fb", None),
+                    ("active", "#dfd4fd", None),
+                ],
+            ),
+        )
+        style.element_create(
+            "Room.panel",
+            "image",
+            self.rounded_surface(37, 37, 16, PANEL, BACKGROUND),
+            border=17,
+            sticky="nsew",
+        )
+        style.layout("Room.TFrame", [("Room.panel", {"sticky": "nsew"})])
+        style.element_create(
+            "Room.Scale.trough",
+            "image",
+            self.rounded_surface(13, 10, 5, "#dfd7f3", BACKGROUND),
+            ("disabled", self.rounded_surface(13, 10, 5, "#e8e6ef", BACKGROUND)),
+            ("focus", self.rounded_surface(13, 10, 5, "#d6c8f7", BACKGROUND, ACCENT)),
+            border=(6, 0),
+            sticky="ew",
+        )
+        style.element_create(
+            "Room.Scale.slider",
+            "image",
+            self.rounded_surface(23, 23, 11, ACCENT),
+            ("disabled", self.rounded_surface(23, 23, 11, "#a59bbf")),
+            ("active", self.rounded_surface(23, 23, 11, ACCENT_HOVER)),
+        )
+        style.layout(
+            "Room.Horizontal.TScale",
+            [
+                (
+                    "Room.Scale.trough",
+                    {
+                        "sticky": "ew",
+                        "children": [
+                            ("Room.Scale.slider", {"side": "left", "sticky": ""}),
+                        ],
+                    },
+                ),
+            ],
+        )
 
     def label(
         self, parent, text, *, size=10, color=TEXT, weight="normal", bg=BACKGROUND
@@ -104,13 +201,13 @@ class RoomWindow:
         )
 
     def build(self):
-        layout = tk.Frame(self.root, background=BACKGROUND, padx=24, pady=22)
+        layout = tk.Frame(self.root, background=BACKGROUND, padx=26, pady=22)
         layout.pack(fill="both", expand=True)
         layout.columnconfigure(0, weight=1)
 
         header = tk.Frame(layout, background=BACKGROUND)
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 16))
-        self.label(header, "Room light", size=21, weight="bold").pack(side="left")
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 17))
+        self.label(header, "Room light", size=17, weight="bold").pack(side="left")
         self.refresh_button = ttk.Button(
             header,
             text="Refresh",
@@ -119,136 +216,154 @@ class RoomWindow:
         )
         self.refresh_button.pack(side="right", padx=(12, 0))
 
-        panel = tk.Frame(layout, background=PANEL, padx=16, pady=14)
+        panel = ttk.Frame(layout, style="Room.TFrame", padding=(14, 12))
         panel.grid(row=1, column=0, sticky="ew")
         panel.columnconfigure(1, weight=1)
         self.light_icon = tk.Canvas(
-            panel, width=72, height=72, bg=PANEL, highlightthickness=0
+            panel, width=94, height=94, bg=PANEL, highlightthickness=0
         )
-        self.light_icon.grid(row=0, column=0, rowspan=2, padx=(0, 14))
-        self.power_label = self.label(panel, "", size=17, weight="bold", bg=PANEL)
+        self.light_icon.grid(row=0, column=0, rowspan=2, padx=(0, 10))
+        self.power_label = self.label(
+            panel, "", size=17, color=PANEL_TEXT, weight="bold", bg=PANEL
+        )
         self.power_label.grid(row=0, column=1, sticky="ws")
-        self.color_label = self.label(panel, "", color=MUTED, bg=PANEL)
-        self.color_label.grid(row=1, column=1, sticky="wn", pady=(4, 0))
+        self.color_label = self.label(panel, "", size=9, color=PANEL_MUTED, bg=PANEL)
+        self.color_label.grid(row=1, column=1, sticky="wn", pady=(3, 0))
         self.power_button = ttk.Button(
             panel, style="Power.Room.TButton", command=self.toggle
         )
-        self.power_button.grid(row=0, column=2, rowspan=2, sticky="e", padx=(8, 0))
+        self.power_button.grid(row=0, column=2, rowspan=2, sticky="e", padx=(12, 4))
 
         brightness_header = tk.Frame(layout, background=BACKGROUND)
-        brightness_header.grid(row=2, column=0, sticky="ew", pady=(22, 5))
-        self.label(brightness_header, "Brightness", size=12, weight="bold").pack(
+        brightness_header.grid(row=2, column=0, sticky="ew", pady=(22, 6))
+        self.label(brightness_header, "Brightness", size=11, weight="bold").pack(
             side="left"
         )
-        self.brightness_label = self.label(brightness_header, "", size=12, color=ACCENT)
+        self.brightness_label = self.label(
+            brightness_header, "", size=11, color=ACCENT, weight="bold"
+        )
         self.brightness_label.pack(side="right")
-        slider = tk.Scale(
+        slider = ttk.Scale(
             layout,
             from_=10,
             to=100,
             variable=self.brightness,
             orient="horizontal",
-            showvalue=False,
             command=self.queue_brightness,
             takefocus=True,
-            borderwidth=0,
-            highlightthickness=2,
-            highlightbackground=BACKGROUND,
-            highlightcolor=ACCENT,
-            bg=ACCENT,
-            activebackground=ACCENT_HOVER,
-            troughcolor=CONTROL,
-            sliderrelief="flat",
-            sliderlength=24,
-            width=11,
+            style="Room.Horizontal.TScale",
         )
         slider.grid(row=3, column=0, sticky="ew")
         self.section_controls.append(slider)
-        endpoints = tk.Frame(layout, background=BACKGROUND)
-        endpoints.grid(row=4, column=0, sticky="ew", pady=(3, 0))
-        self.label(endpoints, "10%", color=MUTED).pack(side="left")
-        self.label(endpoints, "100%", color=MUTED).pack(side="right")
 
-        self.label(layout, "Color", size=12, weight="bold").grid(
-            row=5,
-            column=0,
-            sticky="w",
-            pady=(20, 8),
-        )
-        colors = tk.Frame(layout, background=BACKGROUND)
-        colors.grid(row=6, column=0, sticky="ew")
-        colors.columnconfigure((0, 1), weight=1, uniform="colors")
-        for index, (text, params, color) in enumerate(PRESETS):
-            cell = tk.Frame(colors, background=color)
-            cell.grid(
-                row=index // 2,
-                column=index % 2,
-                sticky="ew",
-                padx=(0, 4) if index % 2 == 0 else (4, 0),
-                pady=(0, 7),
-            )
-            button = ttk.Button(
-                cell,
-                text=text,
-                style="Room.TButton",
-                command=lambda params=params: self.change(**params),
-            )
-            button.pack(fill="x", padx=(4, 0))
-            self.preset_buttons.append(button)
-            self.section_controls.append(button)
-
+        color_header = tk.Frame(layout, background=BACKGROUND)
+        color_header.grid(row=5, column=0, sticky="ew", pady=(20, 9))
+        self.label(color_header, "Color", size=11, weight="bold").pack(side="left")
         custom = ttk.Button(
-            colors,
-            text="Choose custom color…",
+            color_header,
+            text="Custom color…",
             style="Room.TButton",
             command=self.choose_color,
         )
-        custom.grid(row=2, column=0, columnspan=2, sticky="ew")
+        custom.pack(side="right")
+        colors = tk.Frame(layout, background=BACKGROUND)
+        colors.grid(row=6, column=0, sticky="ew")
+        colors.columnconfigure(tuple(range(len(PRESETS))), weight=1, uniform="colors")
+        for index, (text, params, color) in enumerate(PRESETS):
+            dot = self.rounded_surface(23, 23, 11, color)
+            button = ttk.Button(
+                colors,
+                text=text,
+                image=dot,
+                compound="top",
+                style="Preset.Room.TButton",
+                command=lambda params=params: self.change(**params),
+            )
+            gap = 0 if index == len(PRESETS) - 1 else 8
+            button.grid(row=0, column=index, sticky="ew", padx=(0, gap))
+            self.preset_buttons.append(button)
+            self.section_controls.append(button)
         self.section_controls.append(custom)
 
-        self.status = self.label(layout, "", color=MUTED)
-        self.status.configure(wraplength=378, justify="left")
-        self.status.grid(row=7, column=0, sticky="ew", pady=(15, 0))
+        tk.Frame(layout, height=1, background=BORDER).grid(
+            row=7, column=0, sticky="ew", pady=(18, 10)
+        )
+        self.status = self.label(layout, "", size=8, color=MUTED)
+        self.status.configure(wraplength=425, justify="left")
+        self.status.grid(row=8, column=0, sticky="ew")
         self.status.bind(
             "<Configure>", lambda event: self.status.configure(wraplength=event.width)
         )
 
+    def rounded_surface(self, width, height, radius, color, backdrop=None, border=None):
+        image = tk.PhotoImage(master=self.root, width=width, height=height)
+        self.images.append(image)
+        for y in range(height):
+            for x in range(width):
+                dx = max(radius - x - 0.5, x + 0.5 - (width - radius), 0)
+                dy = max(radius - y - 0.5, y + 0.5 - (height - radius), 0)
+                distance = radius - (dx**2 + dy**2) ** 0.5
+                if distance < 0.5:
+                    if backdrop:
+                        image.put(backdrop, (x, y))
+                else:
+                    image.put(border if border and distance < 1.5 else color, (x, y))
+        return image
+
     def draw_icon(self, color):
         canvas = self.light_icon
         canvas.delete("all")
-        canvas.create_oval(4, 4, 68, 68, fill=BACKGROUND, outline=CONTROL, width=2)
+        size, center = 94, 47
+        self.glow = tk.PhotoImage(master=canvas, width=size, height=size)
+        background = bytes.fromhex(PANEL[1:])
+        tint = bytes.fromhex(color[1:])
+        rows = []
+        for y in range(size):
+            pixels = []
+            for x in range(size):
+                distance = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
+                strength = max(0, 1 - distance / center) ** 1.7 * 0.7
+                pixels.append(
+                    rgb_hex(
+                        round(base + (target - base) * strength)
+                        for base, target in zip(background, tint)
+                    )
+                )
+            rows.append("{" + " ".join(pixels) + "}")
+        self.glow.put(" ".join(rows))
+        canvas.create_image(0, 0, anchor="nw", image=self.glow)
         canvas.create_line(
-            30,
+            41,
+            56,
+            41,
+            52,
+            35,
+            44,
+            35,
+            37,
+            40,
+            31,
             47,
-            30,
-            43,
-            24,
-            34,
-            24,
-            26,
             29,
-            20,
-            36,
-            18,
-            43,
-            20,
-            48,
-            26,
-            48,
-            34,
-            42,
-            43,
-            42,
-            47,
-            30,
-            47,
-            fill=color,
+            54,
+            31,
+            59,
+            37,
+            59,
+            44,
+            53,
+            52,
+            53,
+            56,
+            41,
+            56,
+            fill=PANEL_TEXT,
             width=2,
             smooth=True,
-            splinesteps=20,
+            splinesteps=16,
         )
-        canvas.create_line(31, 51, 41, 51, fill=color, width=2, capstyle="round")
-        canvas.create_line(34, 55, 38, 55, fill=color, width=2, capstyle="round")
+        canvas.create_line(42, 61, 52, 61, fill=PANEL_TEXT, width=2, capstyle="round")
+        canvas.create_line(45, 65, 49, 65, fill=PANEL_TEXT, width=2, capstyle="round")
 
     def render(self):
         state = self.state
@@ -260,7 +375,7 @@ class RoomWindow:
             state="normal" if usable else "disabled",
         )
         for control in self.section_controls:
-            control.configure(state="normal" if adjustable else "disabled")
+            control.state(["!disabled"] if adjustable else ["disabled"])
 
         if state is None:
             self.power_label.configure(text="Unknown")
@@ -273,14 +388,14 @@ class RoomWindow:
         )
 
         description = "WiZ bulb"
-        icon_color = MUTED
+        icon_color = "#453b63"
         selected = None
         if state and state.on:
-            icon_color = ACCENT
+            icon_color = "#f2dec3"
             if state.scene:
                 description = "Scene active"
             elif state.temperature:
-                description = f"{state.temperature} K"
+                description = f"White · {state.temperature} K"
                 selected = next(
                     (
                         i
@@ -305,9 +420,7 @@ class RoomWindow:
         self.color_label.configure(text=description)
         self.draw_icon(icon_color)
         for index, button in enumerate(self.preset_buttons):
-            button.configure(
-                style="Selected.Room.TButton" if index == selected else "Room.TButton"
-            )
+            button.state(["selected"] if index == selected else ["!selected"])
 
     def refresh(self):
         if self.pending:
@@ -338,7 +451,7 @@ class RoomWindow:
     def queue_brightness(self, value):
         if self.pending or not self.state or not self.state.on:
             return
-        brightness = int(float(value))
+        brightness = round(float(value))
         self.brightness_label.configure(text=f"{brightness}%")
         self.cancel_brightness()
         if brightness != self.state.brightness:
@@ -362,7 +475,7 @@ class RoomWindow:
         self.refresh_button.configure(state="disabled")
         self.power_button.configure(state="disabled")
         for control in self.section_controls:
-            control.configure(state="disabled")
+            control.state(["disabled"])
         self.status.configure(text=message, foreground=MUTED)
         self.root.after(35, self.finish_request)
 

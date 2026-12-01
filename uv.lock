@@ -3,6 +3,33 @@ revision = 3
 requires-python = ">=3.11"
 
 [[package]]
+name = "click"
+version = "8.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/45/37/edbf1b0707709013c0cf2e8317e03d97ed29bf4cac709fe328904ae92a38/click-8.5.1.tar.gz", hash = "sha256:9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4", size = 399151, upload-time = "2026-11-06T17:37:01.021Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl", hash = "sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37", size = 126163, upload-time = "2026-11-06T17:36:59.287Z" },
+]
+
+[[package]]
+name = "pywizlight"
+version = "0.6.7"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/08/30/e584bf60eb4fd624e0eb2260814393a90fc1385ba76cbfcef494ee19db69/pywizlight-0.6.7.tar.gz", hash = "sha256:797f44e743834835c766e496abf78d6c9c5f13fa1df7c4d345197834c1c378c7", size = 55637, upload-time = "2026-11-04T16:38:23.478Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/57/9c/0c8d0f2f5c94ea4f61958c5b06268c6339ec6b5c70e70664f51594455452/pywizlight-0.6.7-py3-none-any.whl", hash = "sha256:0b8fe18d7b6f1be1b151a9bad381a49244809084c011c6fc9f250a6d3c05f45a", size = 71009, upload-time = "2026-11-04T16:38:22.159Z" },
+]
+
+[[package]]
 name = "wiz-room-control"
 version = "0.1.0"
 source = { virtual = "." }
+dependencies = [
+    { name = "pywizlight" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pywizlight", specifier = "==0.6.7" }]

@@ -2,8 +2,11 @@
 
 import argparse
 import os
+import shutil
 import sys
 from pathlib import Path
+
+from . import APP_ID, LOGO_PATH
 
 
 def desktop_value(value: str) -> str:
@@ -16,12 +19,16 @@ def desktop_value(value: str) -> str:
 
 
 def install_launcher() -> Path:
-    applications = (
-        Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-        / "applications"
+    data_home = Path(
+        os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
     )
+    icons = data_home / "icons" / "hicolor" / "256x256" / "apps"
+    icons.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(LOGO_PATH, icons / f"{APP_ID}.png")
+
+    applications = data_home / "applications"
     applications.mkdir(parents=True, exist_ok=True)
-    entry = applications / "io.github.musel25.WizRoomControl.desktop"
+    entry = applications / f"{APP_ID}.desktop"
     project = Path(__file__).resolve().parents[1]
     executable = sys.executable.replace("%", "%%")
     for character in '\\"$`':
@@ -34,7 +41,8 @@ def install_launcher() -> Path:
         "Comment=Control a WiZ room light\n"
         f"Exec={command}\n"
         f"Path={desktop_value(str(project))}\n"
-        "Icon=preferences-desktop-color\n"
+        f"Icon={APP_ID}\n"
+        "StartupWMClass=Wizroomcontrol\n"
         "Terminal=false\n"
         "Categories=Utility;\n",
         encoding="utf-8",

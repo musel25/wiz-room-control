@@ -3,16 +3,16 @@
 A Linux desktop app for controlling a WiZ room light over your local network.
 
 - Turn the light on or off.
-- Set brightness from 10% to 100%.
+- Set brightness from 10% to 100%. The bulb changes brightness when you release the slider.
 - Choose warm white, daylight, red, blue, or a custom color.
-- Select **Refresh** or press **Ctrl+R** to read the bulb after a change from another device.
+- The app reads the bulb when the window opens or returns from being hidden. Select **Refresh** or press **Ctrl+R** to read it at any time.
 
 ## Install and open
 
 You need a Linux desktop, Python 3.11 or later with Tk, and [uv](https://docs.astral.sh/uv/getting-started/installation/). On Debian or Ubuntu, install the `python3-tk` package if Tk is missing.
 
 ```sh
-git clone --branch v0.1.0 https://github.com/musel25/wiz-room-control.git
+git clone --branch v0.1.1 https://github.com/musel25/wiz-room-control.git
 cd wiz-room-control
 uv sync --locked --python /usr/bin/python3
 uv run --locked python -m wiz_room_control --install-launcher

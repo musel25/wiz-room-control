@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from tkinter import colorchooser, ttk
 from tkinter.font import nametofont
 
+from . import LOGO_PATH
 from .bulb import Bulb, LightError, LightState, Settings
 
 BACKGROUND = "#f7f7fc"
@@ -37,7 +38,8 @@ class RoomWindow:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="wiz")
         self.pending = None
         self.brightness_timer = None
-        self.brightness = tk.IntVar(value=10)
+        self.dragging_brightness = False
+        self.brightness = tk.DoubleVar(value=10)
         self.section_controls = []
         self.preset_buttons = []
         self.images = []
@@ -47,13 +49,16 @@ class RoomWindow:
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<Control-r>", lambda _event: self.refresh())
         root.bind_class("TButton", "<Return>", lambda event: event.widget.invoke())
+        self.logo = tk.PhotoImage(master=root, file=LOGO_PATH)
+        self.header_logo = self.logo.subsample(6)
+        root.iconphoto(True, self.logo, self.header_logo)
         self.font = nametofont("TkDefaultFont").actual("family")
         self.configure_styles()
         self.build()
         self.render()
+        root.bind("<Map>", self.refresh_on_open)
         root.update_idletasks()
         root.minsize(max(482, root.winfo_reqwidth()), root.winfo_reqheight())
-        self.refresh()
 
     def configure_styles(self):
         style = ttk.Style(self.root)
@@ -207,6 +212,9 @@ class RoomWindow:
 
         header = tk.Frame(layout, background=BACKGROUND)
         header.grid(row=0, column=0, sticky="ew", pady=(0, 17))
+        tk.Label(
+            header, image=self.header_logo, background=BACKGROUND, borderwidth=0
+        ).pack(side="left", padx=(0, 9))
         self.label(header, "Room light", size=17, weight="bold").pack(side="left")
         self.refresh_button = ttk.Button(
             header,
@@ -254,6 +262,10 @@ class RoomWindow:
             style="Room.Horizontal.TScale",
         )
         slider.grid(row=3, column=0, sticky="ew")
+        for button in (1, 2, 3):
+            slider.bind(f"<ButtonPress-{button}>", self.begin_brightness_drag)
+            slider.bind(f"<B{button}-Motion>", self.move_brightness_drag)
+            slider.bind(f"<ButtonRelease-{button}>", self.end_brightness_drag)
         self.section_controls.append(slider)
 
         color_header = tk.Frame(layout, background=BACKGROUND)
@@ -422,6 +434,11 @@ class RoomWindow:
         for index, button in enumerate(self.preset_buttons):
             button.state(["selected"] if index == selected else ["!selected"])
 
+    def refresh_on_open(self, event):
+        if event.widget is self.root:
+            self.dragging_brightness = False
+            self.refresh()
+
     def refresh(self):
         if self.pending:
             return
@@ -448,16 +465,42 @@ class RoomWindow:
             channels = bytes.fromhex(color.removeprefix("#"))
             self.change(r=channels[0], g=channels[1], b=channels[2], w=0, c=0)
 
+    def begin_brightness_drag(self, event):
+        slider = event.widget
+        if not slider.instate(["disabled"]):
+            self.cancel_brightness()
+            self.dragging_brightness = True
+            slider.focus_set()
+            if not slider.identify(event.x, event.y).endswith("slider"):
+                slider.set(slider.get(event.x, event.y))
+        return "break"
+
+    def move_brightness_drag(self, event):
+        if self.dragging_brightness:
+            slider = event.widget
+            slider.set(slider.get(event.x, event.y))
+        return "break"
+
+    def end_brightness_drag(self, _event):
+        if self.dragging_brightness:
+            self.dragging_brightness = False
+            self.apply_brightness()
+        return "break"
+
     def queue_brightness(self, value):
         if self.pending or not self.state or not self.state.on:
             return
         brightness = round(float(value))
         self.brightness_label.configure(text=f"{brightness}%")
         self.cancel_brightness()
-        if brightness != self.state.brightness:
-            self.brightness_timer = self.root.after(
-                300, lambda: self.change(dimming=brightness)
-            )
+        if not self.dragging_brightness and brightness != self.state.brightness:
+            self.brightness_timer = self.root.after(300, self.apply_brightness)
+
+    def apply_brightness(self):
+        self.cancel_brightness()
+        brightness = round(self.brightness.get())
+        if self.state and self.state.on and brightness != self.state.brightness:
+            self.change(dimming=brightness)
 
     def cancel_brightness(self):
         if self.brightness_timer is not None:
@@ -471,6 +514,7 @@ class RoomWindow:
         if self.pending:
             return
         self.cancel_brightness()
+        self.dragging_brightness = False
         self.pending = self.pool.submit(lambda: asyncio.run(operation()))
         self.refresh_button.configure(state="disabled")
         self.power_button.configure(state="disabled")

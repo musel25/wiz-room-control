@@ -1,0 +1,7 @@
+[project]
+name = "wiz-room-control"
+version = "0.1.0"
+description = "A Linux desktop app for controlling a WiZ room light."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
